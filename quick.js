@@ -1,15 +1,16 @@
-
 async function partitionLomuto(ele, l, r){
     console.log('In partitionLomuto()');
     let i = l - 1;
     // color pivot element
     ele[r].style.background = 'red';
     for(let j = l; j <= r - 1; j++){
+        if(isCancelled()) return i;
         console.log('In partitionLomuto for j');
         // color current element
         ele[j].style.background = 'yellow';
-        // pauseChamp
+        // pause
         await waitforme(delay);
+        if(isCancelled()) return i;
 
         if(parseInt(ele[j].style.height) < parseInt(ele[r].style.height)){
             console.log('In partitionLomuto for j if');
@@ -18,8 +19,9 @@ async function partitionLomuto(ele, l, r){
             // color 
             ele[i].style.background = 'orange';
             if(i != j) ele[j].style.background = 'orange';
-            // pauseChamp
+            // pause
             await waitforme(delay);
+            if(isCancelled()) return i;
         }
         else{
             // color if not less than pivot
@@ -27,16 +29,18 @@ async function partitionLomuto(ele, l, r){
         }
     }
     i++; 
-    // pauseChamp
+    // pause
     await waitforme(delay);
+    if(isCancelled()) return i;
     swap(ele[i], ele[r]); // pivot height one
     console.log(`i = ${i}`, typeof(i));
     // color
     ele[r].style.background = 'pink';
     ele[i].style.background = 'green';
 
-    // pauseChamp
+    // pause
     await waitforme(delay);
+    if(isCancelled()) return i;
     
     // color
     for(let k = 0; k < ele.length; k++){
@@ -48,6 +52,7 @@ async function partitionLomuto(ele, l, r){
 }
 
 async function quickSort(ele, l, r){
+    if(isCancelled()) return;
     console.log('In quickSort()', `l=${l} r=${r}`, typeof(l), typeof(r));
     if(l < r){
         let pivot_index = await partitionLomuto(ele, l, r);
@@ -55,16 +60,16 @@ async function quickSort(ele, l, r){
         await quickSort(ele, pivot_index + 1, r);
     }
     else{
-        if(l >= 0 && r >= 0 && l <ele.length && r <ele.length){
+        if(l >= 0 && r >= 0 && l < ele.length && r < ele.length){
             ele[r].style.background = 'green';
             ele[l].style.background = 'green';
         }
     }
 }
 
-
 const quickSortbtn = document.querySelector(".quickSort");
 quickSortbtn.addEventListener('click', async function(){
+    cancelRequested = false;
     let ele = document.querySelectorAll('.bar');
     let l = 0;
     let r = ele.length - 1;
@@ -72,6 +77,11 @@ quickSortbtn.addEventListener('click', async function(){
     disableSizeSlider();
     disableNewArrayBtn();
     await quickSort(ele, l, r);
+    if (!isCancelled()) {
+        for(let k = 0; k < ele.length; k++){
+            ele[k].style.background = 'green';
+        }
+    }
     enableSortingBtn();
     enableSizeSlider();
     enableNewArrayBtn();

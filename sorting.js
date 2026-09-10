@@ -5,7 +5,16 @@ function swap(el1, el2) {
     let temp = el1.style.height;
     el1.style.height = el2.style.height;
     el2.style.height = temp;
-    
+}
+
+// Global flag to interrupt/cancel running sorting algorithm cleanly
+let cancelRequested = false;
+
+// Global flag for pause/resume state
+let isPaused = false;
+
+function isCancelled() {
+    return cancelRequested;
 }
 
 // Disables sorting buttons used in conjunction with enable, so that we can disable during sorting and enable buttons after it
@@ -15,6 +24,13 @@ function disableSortingBtn(){
     document.querySelector(".mergeSort").disabled = true;
     document.querySelector(".quickSort").disabled = true;
     document.querySelector(".selectionSort").disabled = true;
+    
+    const pauseBtn = document.querySelector(".pauseBtn");
+    if (pauseBtn) {
+        pauseBtn.disabled = false;
+        pauseBtn.innerText = "Pause";
+    }
+    isPaused = false;
 }
 
 // Enables sorting buttons used in conjunction with disable
@@ -24,6 +40,13 @@ function enableSortingBtn(){
     document.querySelector(".mergeSort").disabled = false;
     document.querySelector(".quickSort").disabled = false;
     document.querySelector(".selectionSort").disabled = false;
+    
+    const pauseBtn = document.querySelector(".pauseBtn");
+    if (pauseBtn) {
+        pauseBtn.disabled = true;
+        pauseBtn.innerText = "Pause";
+    }
+    isPaused = false;
 }
 
 // Disables size slider used in conjunction with enable, so that we can disable during sorting and enable buttons after it
@@ -48,9 +71,28 @@ function enableNewArrayBtn(){
 
 // Used in async function so that we can so animations of sorting, takes input time in ms (1000 = 1s)
 function waitforme(milisec) { 
-    return new Promise(resolve => { 
+    return new Promise(async (resolve) => { 
+        while (isPaused) {
+            if (cancelRequested) break;
+            await new Promise(r => setTimeout(r, 100));
+        }
         setTimeout(() => { resolve('') }, milisec); 
-    }) 
+    }); 
+}
+
+// Pause / Resume Event Listener
+const pauseBtn = document.querySelector(".pauseBtn");
+if (pauseBtn) {
+    pauseBtn.addEventListener("click", function() {
+        if (document.querySelector(".bubbleSort").disabled) { // only when sorting is active
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseBtn.innerText = "Play";
+            } else {
+                pauseBtn.innerText = "Pause";
+            }
+        }
+    });
 }
 
 // Selecting size slider from DOM
@@ -59,6 +101,7 @@ let arraySize = document.querySelector('#arr_sz');
 // Event listener to update the bars on the UI
 arraySize.addEventListener('input', function(){
     console.log(arraySize.value, typeof(arraySize.value));
+    cancelRequested = true;
     createNewArray(parseInt(arraySize.value));
 });
 
@@ -77,11 +120,16 @@ delayElement.addEventListener('input', function(){
 // Creating array to store randomly generated numbers
 let array = [];
 
-// Call to display bars right when you visit the site
-createNewArray();
-
 // To create new array input size of array
 function createNewArray(noOfBars = 60) {
+    cancelRequested = true;
+    isPaused = false;
+    const pauseBtn = document.querySelector(".pauseBtn");
+    if (pauseBtn) {
+        pauseBtn.innerText = "Pause";
+        pauseBtn.disabled = true;
+    }
+    
     // calling helper function to delete old bars from dom
     deleteChild();
 
@@ -98,7 +146,7 @@ function createNewArray(noOfBars = 60) {
     // create multiple element div using loop and adding class 'bar col'
     for (let i = 0; i < noOfBars; i++) {
         const bar = document.createElement("div");
-        bar.style.height = `${array[i]*2}px`;
+        bar.style.height = `${array[i]*1.8}px`;
         bar.classList.add('bar');
         bar.classList.add('flex-item');
         bar.classList.add(`barNo${i}`);
@@ -119,3 +167,6 @@ newArray.addEventListener("click", function(){
     enableSizeSlider();
     createNewArray(arraySize.value);
 });
+
+// Call to display bars right when you visit the site
+createNewArray();
